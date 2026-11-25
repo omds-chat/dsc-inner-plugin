@@ -19,7 +19,7 @@ import { formatProblems, verifyCollection } from './lib/collection-verify.mjs'
 import { requireOpenssl } from './pki.mjs'
 
 /** 根目录内随 dist 分发的文件 */
-const ROOT_DIST_FILES = ['meta.json', 'plugins.json', 'tags.json']
+const ROOT_DIST_FILES = ['favicon.ico', 'meta.json', 'plugins.json', 'tags.json']
 
 function usage() {
   process.stdout.write([
