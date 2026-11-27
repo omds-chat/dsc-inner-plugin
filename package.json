@@ -17,6 +17,7 @@
     "import": "node scripts/import-plugins.mjs --manifest .github/plugins-sources.json",
     "verify": "node scripts/verify-collection.mjs --dir .",
     "build": "node scripts/build-collection.mjs --dir . --out dist",
+    "dev:manifests": "node scripts/dev/gen-manifests.mjs",
     "sign": "node scripts/sign-site.mjs --dir dist",
     "verify:site": "node scripts/verify-site.mjs --dir dist",
     "test": "node scripts/dev/npm-check-fixture.mjs"

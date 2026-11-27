@@ -229,6 +229,7 @@ dsc-inner-plugin/
     ├── lib/npm-package-check.mjs       npm 包名强校验:按完整插件名查 registry
     ├── lib/plugin-name.mjs             插件名规则与「完整名 → 收录目录名」换算
     ├── dev/npm-check-fixture.mjs       作用域名夹具自检,不联网
+    ├── dev/gen-manifests.mjs           三层清单生成,仅本地联调,不签名
     ├── build-collection.mjs            校验并生成 dist/
     ├── verify-collection.mjs           只读自洽性校验
     ├── sign-site.mjs                   对 dist/ 做整站 CMS 签名
@@ -341,6 +342,20 @@ pnpm run import              # 按来源清单收录插件
 - 要产出作者签名,收录环境需设置 `AUTHOR_SIGN_ENABLE=true` 与 `AUTHOR_SIGN_PRIVATE_KEY`,收录脚本只把这两个变量透传给插件构建、不读取私钥内容;开启但没有私钥时如实降级为不签名并警告,收录照常继续。
 - 作者签名失败与产物静态扫描命中都只记警告,不让 `pnpm verify` 或 `pnpm build` 失败;只有索引结构与公钥材料出错才阻断。
 - 本地需要 OpenSSL 3.0 及以上,脚本只调用 `openssl` 命令行,不实现任何密码学运算。
+
+### 本地联调
+
+主线市场要连本地合集站点时,产物目录必须有三层 `manifest.json`,否则市场请求 `/manifest.json` 得到 404,只能退回「非合集模型」。开发期用脚本补齐:
+
+```bash
+pnpm build                                      # 校验通过后生成 dist/
+pnpm dev:manifests                              # 为 dist/ 写三层清单,默认 revision 1
+python -m http.server 61132 --directory dist    # 或任意静态文件服务,把产物起在本地端口
+```
+
+- 清单不带签名: 脚本只算 SHA-512 再写文件,不做任何签名动作;市场据此把该来源判为「未校验」属预期,不影响本地联调。
+- 该脚本是本仓库的开发工具,CI 不调用它;正式发布的内容与签名按 CI 自己的构建与签名流程走。
+- `--dir` 可指向别的产物目录,`--revision` 可指定 revision;同一目录重复运行,清单字节不变。
 
 ## 安全提示
 

@@ -229,6 +229,7 @@ dsc-inner-plugin/
     ├── lib/npm-package-check.mjs       npm name check: queries the registry by full plugin name
     ├── lib/plugin-name.mjs             plugin name rule and full-name to directory-name mapping
     ├── dev/npm-check-fixture.mjs       offline fixture self-check for scoped names
+    ├── dev/gen-manifests.mjs           three-layer manifest writer, local integration only, unsigned
     ├── build-collection.mjs            verify and produce dist/
     ├── verify-collection.mjs           read-only consistency check
     ├── sign-site.mjs                   site-wide CMS signing over dist/
@@ -333,6 +334,20 @@ pnpm run import              # import plugins from the source manifest
 - To produce author signatures, the import environment needs `AUTHOR_SIGN_ENABLE=true` and `AUTHOR_SIGN_PRIVATE_KEY`. The import script only forwards both to the plugin build and never reads the key content; when signing is enabled without a key it degrades to unsigned with a warning and import continues.
 - An author signature failure and a hit from the static scan of plugin artifacts both only warn and never fail `pnpm verify` or `pnpm build`; only index structure and public key material block.
 - OpenSSL 3.0 or newer is required locally. The scripts only call the `openssl` command line and implement no cryptography themselves.
+
+### Local integration
+
+When the mainline market is pointed at a local collection site, the output directory must contain the three layer `manifest.json` files; otherwise the market's request for `/manifest.json` returns 404 and it falls back to the "non-collection model". Generate them with the dev script:
+
+```bash
+pnpm build                                      # verify, then write dist/
+pnpm dev:manifests                              # write the three layer manifests into dist/, revision 1 by default
+python -m http.server 61132 --directory dist    # or any static file server on a local port
+```
+
+- The manifests carry no signature: the script only hashes with SHA-512 and writes files, it never signs anything, so the market reporting this source as unverified is expected and does not block local integration.
+- The script is a development tool of this repository and is not called by CI; published artifacts and signatures follow the CI build and signing flow.
+- `--dir` points at another output directory and `--revision` sets the revision; rerunning on an unchanged directory produces byte-identical manifests.
 
 ## Security notes
 
