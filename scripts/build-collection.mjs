@@ -4,10 +4,13 @@
  *
  * 流程: 先做合集自洽性校验(索引数据、作者公钥、作者签名与 plugin.js 的产物静态扫描),
  * 校验不通过则以非零退出码结束并列出全部问题;
- * 校验通过后把根目录元数据与 plugins/ 目录复制到输出目录,并写入 build-info.json 作为分发索引。
+ * 校验通过后把根目录元数据、certs/ 与 plugins/ 目录复制到输出目录,并写入 build-info.json 作为分发索引。
  *
  * 本脚本不再给插件文件签 CMS: 插件文件的作者签名随产物收录,整站签名由 sign-site.mjs 在 dist/ 上生成。
- * 根证书不进 dist,由 dsce 仓库的 certs 分支分发(本仓库没有该分支)。
+ *
+ * certs/ 里只放本合集自己的公开证书材料: EEC 证书 <来源 id>-eec.crt 与配对公钥,原样复制进 dist,
+ * 市场按 certs/<来源 id>/<来源 id>-eec.crt 取证书,删掉这一棵目录会让取证书直接 404。
+ * 根证书是另一回事: 它不进 dist,也不进本仓库,由 dsce 仓库的 certs 分支分发,两者不要混为一谈。
  *
  * 用法:
  *   node scripts/build-collection.mjs --dir . --out dist
@@ -21,6 +24,8 @@ import { requireOpenssl } from './pki.mjs'
 
 /** 根目录内随 dist 分发的文件 */
 const ROOT_DIST_FILES = ['favicon.ico', 'meta.json', 'plugins.json', 'tags.json']
+/** 连整树复制进 dist 的目录;certs/ 只装本合集自己的公开证书材料,根证书不在本仓库 */
+const DIST_TREES = ['certs']
 
 function usage() {
   process.stdout.write([
@@ -130,6 +135,9 @@ function writeDist(root, outDir, collectionName) {
     copyFileSync(src, join(outDir, name))
     files += 1
   }
+  // 本合集的 EEC 证书与配对公钥随分发内容走,市场按 certs/<来源 id>/<来源 id>-eec.crt 取证书;
+  // 根证书不在这里,它由 dsce 仓库的 certs 分支分发,不受这一步影响
+  for (const name of DIST_TREES) files += copyTree(join(root, name), join(outDir, name))
   files += copyTree(join(root, 'plugins'), join(outDir, 'plugins'))
   const index = collectIndex(root)
   const info = {
