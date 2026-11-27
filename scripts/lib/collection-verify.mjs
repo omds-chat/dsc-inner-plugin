@@ -41,6 +41,7 @@ import {
   verifyFileAuthor,
 } from '../pki.mjs'
 import { NETWORK_SELFTALK_CODE, scanNetworkSelfTalk } from './plugin-network-scan.mjs'
+import { PLUGIN_NAME_PATTERN, pluginDirName } from './plugin-name.mjs'
 
 /** 合集根目录必需的文件。tags.json 是标签词表,缺词表等于不校验标签,不能当作可选文件 */
 export const ROOT_REQUIRED_FILES = ['meta.json', 'plugins.json', 'tags.json']
@@ -52,7 +53,6 @@ export const AUTHOR_PUB_RELATIVE = AUTHOR_PUB_FILE
 export { VERSION_AUTHOR_SIGNED_FILES }
 
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
-const PLUGIN_NAME_PATTERN = /^(?:dsc-[a-z0-9][a-z0-9._-]*|@[a-z0-9][a-z0-9._-]*\/dsc-[a-z0-9][a-z0-9._-]*)$/
 
 function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -382,11 +382,17 @@ function inspectAuthor({ root, author, report }) {
 
 function inspectPlugin({ authorContext, entry, report, stats, signatures }) {
   const { authorDir, authorRel } = authorContext
-  const dirName = entry.plugin_name.split('/').pop()
+  // 目录名只用于定位:完整插件名去掉 @scope/ 的部分才是目录名,名称比对一律按完整插件名
+  const dirName = pluginDirName(entry.plugin_name)
   const pluginRel = authorRel + '/' + dirName
   const pluginDir = join(authorDir, dirName)
   if (!isDirectory(pluginDir)) {
-    report.error('PLUGIN_DIR_MISSING', '插件目录不存在:' + pluginRel, pluginRel)
+    report.error(
+      'PLUGIN_DIR_MISSING',
+      '插件目录不存在:' + pluginRel + '(plugins.json 的 plugin_name 为 ' + entry.plugin_name
+        + ',目录名取去掉 @scope/ 的部分,即 ' + JSON.stringify(dirName) + ')',
+      pluginRel,
+    )
     return
   }
   stats.plugins += 1
@@ -448,6 +454,10 @@ function inspectPlugin({ authorContext, entry, report, stats, signatures }) {
   }
 }
 
+/**
+ * 校验版本目录内的 meta.json:name 按完整插件名比对(不是目录名),version 按版本目录名比对。
+ * 作用域插件写作 @scope/dsc-xxx,与目录 plugins/<作者>/dsc-xxx 不同名,两者不可混用。
+ */
 function inspectVersionMeta({ versionDir, versionRel, version, pluginName, report }) {
   const metaPath = join(versionDir, 'meta.json')
   if (!isFile(metaPath)) return

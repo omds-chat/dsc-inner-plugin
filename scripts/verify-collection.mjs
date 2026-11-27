@@ -11,8 +11,10 @@
  *   node scripts/verify-collection.mjs --dir . --json
  *
  * 校验之外还做 npm 包名强校验:对 plugins/ 目录形态下的每个插件到 npm registry
- * 确认登记包名(即插件名)存在;查不到按错误拦截,registry 不可达(本地无网)
- * 降级为「跳过在线检查」警告,与社区合集 awesome-dsc-plugin 口径一致。
+ * 确认登记包名(即完整插件名,可能带 @scope/)存在。检索名按「作者 + 目录名」到
+ * plugins.json 找回 plugin_name,目录名只用于定位,作用域名不会退化成裸名去查。
+ * 查不到按错误拦截,registry 不可达(本地无网)降级为「跳过在线检查」警告,
+ * 与社区合集 awesome-dsc-plugin 口径一致。
  */
 import { formatProblems, verifyCollection } from './lib/collection-verify.mjs'
 import { NPM_REGISTRY_URL, checkNpmPackages, collectInnerPlugins } from './lib/npm-package-check.mjs'
@@ -92,7 +94,7 @@ async function main() {
 
   const result = verifyCollection(options.dir, { collectionName: options.collectionName })
 
-  // npm 包名强校验:登记包名(即插件名)必须在 registry 上存在。
+  // npm 包名强校验:登记包名(即完整插件名,可能带 @scope/)必须在 registry 上存在。
   // plugins/ 目录缺失或为空时索引本来就是空的,不额外报错;registry 不可达降级为警告。
   let npmStats
   if (options.skipNpm) {
@@ -128,6 +130,7 @@ async function main() {
     const npmSummary = npmStats.skipped === true
       ? ',npm 包名检查跳过'
       : ',npm 包名检查 ' + npmStats.registered + ' 个' +
+        (npmStats.scoped > 0 ? '(带作用域 ' + npmStats.scoped + ' 个)' : '') +
         (npmStats.offlineSkipped > 0 ? '(registry 不可达,跳过 ' + npmStats.offlineSkipped + ' 个在线查询)' : '') +
         (npmStats.missing > 0 ? ',包不存在 ' + npmStats.missing + ' 个' : '')
     const summary =

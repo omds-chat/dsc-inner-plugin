@@ -5,7 +5,7 @@
  * 检查项(判定逻辑全部复用既有模块,不另立规则):
  *   index  索引结构:plugins.json、author_manifest.json、版本目录与作者签名
  *          (作者签名失败只警告,全组织口径;verifyCollection 已内置)
- *   npm    npm 包名强校验:登记包名(即插件名)在 registry 上存在
+ *   npm    npm 包名强校验:登记包名(即完整插件名,可能带 @scope/)在 registry 上存在
  *   scan   产物静态扫描:plugin.js 网络自建调用,命中只记警告
  *
  * 全部检查不需要证书链与任何私钥;npm 检查在本地无网时降级为「跳过在线检查」警告,
@@ -128,7 +128,7 @@ async function main() {
     hits: verification.stats.networkHits,
   })
 
-  // npm 包名强校验:登记包名(即插件名)在 registry 上存在;无网时降级为警告
+  // npm 包名强校验:登记包名(即完整插件名,可能带 @scope/)在 registry 上存在;无网时降级为警告
   const npmProblems = []
   const npmStats = await checkNpmPackages({
     plugins: collectInnerPlugins(root),
@@ -136,7 +136,7 @@ async function main() {
     registryUrl: options.registry,
     skip: options.skipNpm,
   })
-  const npmCheck = buildCheck('npm', 'npm 包名(登记包名与插件名一致且已发布)', npmProblems, {
+  const npmCheck = buildCheck('npm', 'npm 包名(完整插件名与 registry 一致且已发布)', npmProblems, {
     ...npmStats,
     skippedNote: options.skipNpm ? '已用 --skip-npm 跳过' : undefined,
   })

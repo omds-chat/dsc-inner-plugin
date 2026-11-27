@@ -18,7 +18,8 @@
     "verify": "node scripts/verify-collection.mjs --dir .",
     "build": "node scripts/build-collection.mjs --dir . --out dist",
     "sign": "node scripts/sign-site.mjs --dir dist",
-    "verify:site": "node scripts/verify-site.mjs --dir dist"
+    "verify:site": "node scripts/verify-site.mjs --dir dist",
+    "test": "node scripts/dev/npm-check-fixture.mjs"
   },
   "keywords": [
     "dsc",

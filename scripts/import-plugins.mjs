@@ -34,6 +34,7 @@ import {
   authorSignerIndexFromSignatureName,
 } from './pki.mjs'
 import { NETWORK_SELFTALK_CODE, describeNetworkHit, scanNetworkSelfTalk } from './lib/plugin-network-scan.mjs'
+import { PLUGIN_NAME_PATTERN, pluginDirName } from './lib/plugin-name.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(SCRIPT_DIR, '..')
@@ -46,7 +47,6 @@ const COPY_SKIP = new Set(['node_modules', '.git', 'dist', 'temp'])
 
 // 作者目录名允许大小写字母、数字与连字符,不得以连字符开头;判定是否同一作者名时大小写不敏感,见 caseConflictingAuthor
 const AUTHOR_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*$/
-const PLUGIN_PATTERN = /^(?:dsc-[a-z0-9][a-z0-9._-]*|@[a-z0-9][a-z0-9._-]*\/dsc-[a-z0-9][a-z0-9._-]*)$/
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const URL_PATTERN = /^https?:\/\/\S+$/i
 const GIT_PATTERN = /^(?:https:\/\/|git@|git:\/\/|ssh:\/\/)/i
@@ -238,7 +238,7 @@ function readDist(distDir) {
   if (!existsSync(metaPath)) throw new Error('构建产物缺少 dist/meta.json')
   const meta = readJson(metaPath, 'dist/meta.json')
   if (!isObject(meta)) throw new Error('dist/meta.json 的顶层必须是对象')
-  if (typeof meta.name !== 'string' || !PLUGIN_PATTERN.test(meta.name)) {
+  if (typeof meta.name !== 'string' || !PLUGIN_NAME_PATTERN.test(meta.name)) {
     throw new Error('dist/meta.json 的 name 不是合法插件名: ' + JSON.stringify(meta.name))
   }
   if (typeof meta.version !== 'string' || !VERSION_PATTERN.test(meta.version)) {
@@ -385,7 +385,7 @@ function validateItem(item, label) {
   const author = typeof item.author === 'string' ? item.author.trim() : ''
   const plugin = typeof item.plugin === 'string' ? item.plugin.trim() : ''
   if (!AUTHOR_PATTERN.test(author)) throw new Error(label + ' 的 author 不是合法作者名: ' + JSON.stringify(item.author))
-  if (!PLUGIN_PATTERN.test(plugin)) throw new Error(label + ' 的 plugin 不是合法插件名: ' + JSON.stringify(item.plugin))
+  if (!PLUGIN_NAME_PATTERN.test(plugin)) throw new Error(label + ' 的 plugin 不是合法插件名: ' + JSON.stringify(item.plugin))
   if (typeof item.repo !== 'string' || item.repo.trim() === '') throw new Error(label + ' 缺少 repo')
   if (item.ref !== undefined && (typeof item.ref !== 'string' || item.ref.trim() === '')) {
     throw new Error(label + ' 的 ref 必须是非空字符串')
@@ -430,7 +430,8 @@ async function importOne(item, label, options) {
     throw new Error('作者名 ' + JSON.stringify(author) + ' 与既有写法 ' + JSON.stringify(conflicting)
       + ' 仅大小写不同,判定为同一名称,按重复拒绝;请沿用已登记的写法')
   }
-  const dirName = plugin.split('/').pop()
+  // 目录名取完整插件名去掉 @scope/ 的部分,与 npm 包名、meta.json 的 name 是两件事
+  const dirName = pluginDirName(plugin)
   const authorDir = join(ROOT_DIR, 'plugins', author)
   const pluginDir = join(authorDir, dirName)
   const workDir = join(TEMP_DIR, author + '-' + dirName)

@@ -35,11 +35,13 @@ awesome 侧的版本目录只剩 `plugin.js.sig` 一份合集 CMS 签名,对 `me
 
 | 文件 | 内容 |
 |:---:|:---:|
-| `plugins.json` | 插件目录索引,每个条目的 `plugin_name` 唯一 |
+| `plugins.json` | 插件目录索引,每个条目的 `plugin_name` 唯一,取值是完整插件名(可带 `@scope/`) |
 | `tags.json` | 插件标签词表,条目里的 `tag` 必须出自这里 |
 | `plugins/author_manifest.json` | 已登记的作者 |
 | `.github/plugins-sources.json` | 收录来源清单,空数组表示未收录插件 |
 | 根目录 `eec.pem` | 不存在;网页 EEC 证书只在签名阶段写入 `dist/` |
+
+`plugin_name` 是完整插件名,可能带作用域(`@omds-chat/dsc-x`);收录目录只取去掉 `@scope/` 的部分(`plugins/<author>/dsc-x`),目录名只用于定位。登记名与目录名的换算只有一处实现(`scripts/lib/plugin-name.mjs` 的 `PLUGIN_NAME_PATTERN` 与 `pluginDirName`),收录脚本、索引校验与 npm 包名校验共用;npm 包名强校验按完整名查 registry,不按目录名查,作用域插件不会退化成裸名而误报。
 
 索引为空时 `pnpm verify` 与 `pnpm build` 直接通过,不需要任何证书。签名阶段需要网页 EEC 私钥与证书: 本地缺失时只警告并保留未签名 `dist/`,CI 缺失则直接失败。本仓库不编造插件条目。
 
@@ -53,7 +55,7 @@ awesome 侧的版本目录只剩 `plugin.js.sig` 一份合集 CMS 签名,对 `me
 - 产物是单个浏览器 ESM 脚本,导出 `activate(context)`,不依赖 Node 内置模块与后端接口。
 - 提供可构建的源码仓库,`pnpm build` 能在 CI 中复核产物。
 - 运行时元数据 `meta.json` 字段完整,插件名符合 `dsc-xxx` 或 `@scope/dsc-xxx`。
-- 插件必须先发布到 npm,且 npm 包名与插件名一致:`dsc-xxx` 对应 npm 包 `dsc-xxx`,`@scope/dsc-xxx` 对应 `@scope/dsc-xxx`。收录校验 `pnpm verify`、PR 触发的 preflight 预检作业与 CI 都会查询 npm registry,包不存在以错误拦截,PR 与 CI 双重拦截(本地无网时在线检查降级为「跳过在线检查」警告)。
+- 插件必须先发布到 npm,且 npm 包名与插件名一致:`dsc-xxx` 对应 npm 包 `dsc-xxx`,`@scope/dsc-xxx` 对应 `@scope/dsc-xxx`(按完整名比对,目录名不参与)。收录校验 `pnpm verify`、PR 触发的 preflight 预检作业与 CI 都会查询 npm registry,包不存在以错误拦截,PR 与 CI 双重拦截(本地无网时在线检查降级为「跳过在线检查」警告)。
 - 维护者愿意回应使用者的问题。
 
 不收录需要后端服务、需要原生模块、或无法在 CI 中重建产物的插件。
@@ -224,6 +226,9 @@ dsc-inner-plugin/
     ├── pki.mjs                         OpenSSL PKI 封装,只调用命令行不做密码学
     ├── lib/collection-verify.mjs       两个脚本共用的校验逻辑
     ├── lib/plugin-network-scan.mjs     产物静态扫描:插件不得自建网络通道
+    ├── lib/npm-package-check.mjs       npm 包名强校验:按完整插件名查 registry
+    ├── lib/plugin-name.mjs             插件名规则与「完整名 → 收录目录名」换算
+    ├── dev/npm-check-fixture.mjs       作用域名夹具自检,不联网
     ├── build-collection.mjs            校验并生成 dist/
     ├── verify-collection.mjs           只读自洽性校验
     ├── sign-site.mjs                   对 dist/ 做整站 CMS 签名
@@ -319,6 +324,7 @@ dsc-inner-plugin/
 ```bash
 pnpm install
 pnpm verify                  # 只读自洽性校验,不需要证书
+pnpm test                    # 离线夹具自检:作用域名与目录名解耦,不联网
 pnpm build                   # 校验通过后生成 dist/
 pnpm sign -- --eec web-eec.pem   # 需要 DSC_INNER_PLUGIN_EEC_SECRET,对 dist/ 做整站签名
 pnpm verify:site -- --root-ca root_ca.crt   # 校验 dist/ 的整站签名
@@ -327,6 +333,7 @@ pnpm run import              # 按来源清单收录插件
 
 - `pnpm verify` 与 `pnpm build` 不涉及任何证书,空索引也能直接通过;两者都会静态扫描每个版本的 `plugin.js`,命中 `PLUGIN_NETWORK_SELFTALK` 只记警告、不影响退出码,规则与误伤说明见[产物静态扫描](#产物静态扫描)。
 - 根目录必需文件为 `meta.json`、`plugins.json`、`tags.json`;缺任一项都以错误结束,其中缺 `tags.json` 的错误码是 `TAGS_MISSING`。
+- `pnpm test` 跑离线夹具自检:临时目录里造一份带作用域条目的最小合集,registry 用替身,证明检索名取完整插件名、不误报 `NPM_NAME_MISMATCH`,并覆盖目录名错位、`meta.json` 名称比对与回落路径;不联网、不装依赖、不需要 OpenSSL。
 - 整站签名需要网页 EEC 私钥。私钥用 `--key` 或环境变量 `DSC_INNER_PLUGIN_EEC_SECRET` 指定,证书用 `--eec` 或 `DSC_INNER_PLUGIN_EEC` 指定,两者都可以是 PEM 文本或文件路径。
 - 缺少私钥或证书时 `sign-site.mjs` 只警告并保留未签名 `dist/`,方便本地调试;CI 传 `--require-key`,把这种缺失当错误。
 - `verify-site.mjs` 给出 `--root-ca` 时做完整证书链校验,不给时只做签名完整性校验。

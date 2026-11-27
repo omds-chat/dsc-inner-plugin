@@ -16,6 +16,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { formatProblems, verifyCollection } from './lib/collection-verify.mjs'
+import { pluginDirName } from './lib/plugin-name.mjs'
 import { requireOpenssl } from './pki.mjs'
 
 /** 根目录内随 dist 分发的文件 */
@@ -98,7 +99,8 @@ function collectIndex(root) {
   for (const entry of pluginsIndex) {
     if (typeof entry !== 'object' || entry === null) continue
     if (typeof entry.plugin_name !== 'string' || typeof entry.author !== 'string') continue
-    const dirName = entry.plugin_name.split('/').pop()
+    // 目录名只用于定位插件目录:完整插件名去掉 @scope/ 的部分
+    const dirName = pluginDirName(entry.plugin_name)
     const versionsPath = join(root, 'plugins', entry.author, dirName, 'versions.json')
     let latest = null
     let versions = []

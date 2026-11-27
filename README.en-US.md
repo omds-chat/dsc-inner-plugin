@@ -35,11 +35,13 @@ Index content comes only from the data files and the `plugins/` directory; no pl
 
 | File | Content |
 |:---:|:---:|
-| `plugins.json` | plugin directory index, unique `plugin_name` per entry |
+| `plugins.json` | plugin directory index, unique `plugin_name` per entry; the value is the full plugin name, possibly with `@scope/` |
 | `tags.json` | plugin tag vocabulary; every entry's `tag` must come from it |
 | `plugins/author_manifest.json` | registered authors |
 | `.github/plugins-sources.json` | source manifest, an empty array means no plugin is listed |
 | root `eec.pem` | absent; the web EEC certificate enters `dist/` only at signing time |
+
+`plugin_name` is the full plugin name and may be scoped (`@omds-chat/dsc-x`); the collection directory keeps only the part after `@scope/` (`plugins/<author>/dsc-x`), and the directory name is used for locating only. That single conversion lives in `scripts/lib/plugin-name.mjs` (`PLUGIN_NAME_PATTERN` and `pluginDirName`) and is shared by the import script, the index verification and the npm package name check; the npm check queries the registry by full name, so a scoped plugin is never degraded to its bare name and never raises a false mismatch.
 
 On an empty index `pnpm verify` and `pnpm build` pass without any certificate. Signing needs the web EEC key and certificate: when they are missing locally the script only warns and keeps an unsigned `dist/`, while CI treats the same condition as an error. This repository never invents plugin entries.
 
@@ -53,7 +55,7 @@ A plugin is listed only when every point below holds:
 - Its artifact is a single browser ESM script that exports `activate(context)` and depends on neither Node built-ins nor a backend API.
 - It comes with a buildable source repository, so `pnpm build` can reproduce the artifact in CI.
 - Its runtime metadata `meta.json` is complete and its plugin name matches `dsc-xxx` or `@scope/dsc-xxx`.
-- The plugin must be published to npm first, and the npm package name must equal the plugin name: `dsc-xxx` maps to the npm package `dsc-xxx`, and `@scope/dsc-xxx` maps to `@scope/dsc-xxx`. The verification `pnpm verify`, the preflight job on PRs and CI all query the npm registry; a missing package is rejected as an error, with both PR review and CI blocking it (offline, the online check downgrades to a "skip online check" warning).
+- The plugin must be published to npm first, and the npm package name must equal the plugin name: `dsc-xxx` maps to the npm package `dsc-xxx`, and `@scope/dsc-xxx` maps to `@scope/dsc-xxx` (compared as the full name; the directory name takes no part). The verification `pnpm verify`, the preflight job on PRs and CI all query the npm registry; a missing package is rejected as an error, with both PR review and CI blocking it (offline, the online check downgrades to a "skip online check" warning).
 - Its maintainers answer user questions.
 
 Plugins that need a backend, need native modules, or cannot be rebuilt in CI are not accepted.
@@ -224,6 +226,9 @@ dsc-inner-plugin/
     ├── pki.mjs                         OpenSSL PKI wrapper, shell calls only, no cryptography
     ├── lib/collection-verify.mjs       shared verification logic
     ├── lib/plugin-network-scan.mjs     static scan: no self-built network channel
+    ├── lib/npm-package-check.mjs       npm name check: queries the registry by full plugin name
+    ├── lib/plugin-name.mjs             plugin name rule and full-name to directory-name mapping
+    ├── dev/npm-check-fixture.mjs       offline fixture self-check for scoped names
     ├── build-collection.mjs            verify and produce dist/
     ├── verify-collection.mjs           read-only consistency check
     ├── sign-site.mjs                   site-wide CMS signing over dist/
@@ -311,6 +316,7 @@ The specification requires cross-origin access limited to trusted origins, inclu
 ```bash
 pnpm install
 pnpm verify                  # read-only consistency check, no certificate needed
+pnpm test                    # offline fixture self-check: scoped names vs directory names
 pnpm build                   # writes dist/ once verification passes
 pnpm sign -- --eec web-eec.pem   # needs DSC_INNER_PLUGIN_EEC_SECRET, signs dist/ as a whole site
 pnpm verify:site -- --root-ca root_ca.crt   # verifies the site-wide signatures in dist/
@@ -319,6 +325,7 @@ pnpm run import              # import plugins from the source manifest
 
 - `pnpm verify` and `pnpm build` involve no certificate and pass on an empty index. Both run the static scan of every version's `plugin.js` and only warn on `PLUGIN_NETWORK_SELFTALK`, without changing the exit code; rules and false positives are in [static scan of plugin artifacts](#static-scan-of-plugin-artifacts).
 - The required root files are `meta.json`, `plugins.json` and `tags.json`; a missing one ends with an error, and the code for a missing `tags.json` is `TAGS_MISSING`.
+- `pnpm test` runs an offline fixture: a minimal collection with a scoped entry, a stub registry, and assertions that the search name is the full plugin name with no false `NPM_NAME_MISMATCH`, plus the directory mismatch, `meta.json` name comparison and fallback paths. No network, no dependencies, no OpenSSL.
 - Site-wide signing needs the web EEC private key. The key comes from `--key` or the `DSC_INNER_PLUGIN_EEC_SECRET` environment variable; the certificate comes from `--eec` or `DSC_INNER_PLUGIN_EEC`. Both accept PEM text or a file path.
 - When the key or the certificate is missing, `sign-site.mjs` only warns and keeps an unsigned `dist/`, which suits local debugging. CI passes `--require-key` and treats the same condition as an error.
 - `verify-site.mjs` verifies the full certificate chain when `--root-ca` is given, and only checks signature integrity otherwise.
