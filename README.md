@@ -23,11 +23,11 @@ dsc 背书的内部插件索引: 收录从 DeepSeek-Chat-Enhanced 本体解耦�
 | 信任来源 | dsc 网页 EEC 签整站 | 合集 EEC 签插件文件 |
 | 插件文件签名 | dsc 作为作者签 `plugin.js.author.sig` | 作者自签 `*.author.sig`,合集再签 CMS |
 | 版本目录文件 | `meta.json`、`plugin.js`、`plugin.js.author.sig`(可选) | `meta.json`、`plugin.js`、`plugin.js.sig`、`plugin.js.author.sig`(可选) |
-| 根目录证书 | 无,证书只出现在 `dist/` | 无,证书放在 `certs/<来源 id>/` |
+| 仓库内的证书 | 根证书不在本仓库;本合集自己的公开证书材料(EEC 证书与配对公钥)放在 `certs/<来源 id>/`,构建时整树复制进 `dist/` | 无根证书,合集证书放在 `certs/<来源 id>/` |
 | 市场校验顺序 | 先验 Pages 整站签名,再验作者签名 | 先验合集 EEC 链,再验插件签名 |
 | 安装通道 | dsc-market 普通通道,软安全门禁 | 同左 |
 
-awesome 侧的版本目录只剩 `plugin.js.sig` 一份合集 CMS 签名,对 `meta.json` 的签名(`meta.json.sig`)已经取消,作者签名 `plugin.js.author.sig` 保留但可选;根目录也没有 `eec.pem`,合集证书按来源分目录放在 `certs/<来源 id>/` 下。两边的差异只在谁签插件文件,不在签名文件的数量。
+awesome 侧的版本目录只剩 `plugin.js.sig` 一份合集 CMS 签名,对 `meta.json` 的签名(`meta.json.sig`)已经取消,作者签名 `plugin.js.author.sig` 保留但可选;根目录也没有 `eec.pem`,合集证书按来源分目录放在 `certs/<来源 id>/` 下。两边的差异只在谁签插件文件与整站,不在证书文件的摆放: 本仓库同样把本合集证书按来源分目录放在 `certs/<来源 id>/` 下,区别只是多一份 `dist/eec.pem`。
 
 ## 索引文件
 
@@ -40,6 +40,7 @@ awesome 侧的版本目录只剩 `plugin.js.sig` 一份合集 CMS 签名,对 `me
 | `plugins/author_manifest.json` | 已登记的作者 |
 | `.github/plugins-sources.json` | 收录来源清单,空数组表示未收录插件 |
 | 根目录 `eec.pem` | 不存在;网页 EEC 证书只在签名阶段写入 `dist/` |
+| `certs/<来源 id>/` | 本合集自己的公开证书材料:EEC 证书 `<来源 id>-eec.crt` 与配对公钥 `<来源 id>-eec-secret.pub`;构建时整树复制进 `dist/certs/`,不含根证书,也不含任何私钥 |
 
 `plugin_name` 是完整插件名,可能带作用域(`@omds-chat/dsc-x`);收录目录只取去掉 `@scope/` 的部分(`plugins/<author>/dsc-x`),目录名只用于定位。登记名与目录名的换算只有一处实现(`scripts/lib/plugin-name.mjs` 的 `PLUGIN_NAME_PATTERN` 与 `pluginDirName`),收录脚本、索引校验与 npm 包名校验共用;npm 包名强校验按完整名查 registry,不按目录名查,作用域插件不会退化成裸名而误报。
 
@@ -146,7 +147,7 @@ dsc 同时是插件作者,用 Ed25519 裸公钥给每个版本的 `plugin.js` �
 | 5 | `<base_url>/plugins/<author>/author_pub.pem`、`author_pub.<n>.pem` 与 `plugin.js.author.sig`、`.author.sig.<n>` | 逐位签名者校验插件作者签名,失败只警告 |
 | 6 | `<base_url>/plugins/<author>/<plugin>/<x.y.z>/plugin.js` | 取运行时脚本,已在上一步验签 |
 
-证书链的信任锚不在本仓库,而在 dsce(DeepSeek-Chat-Enhanced)仓库: 根证书与公钥放在它的 `certs` 分支,信任清单放在它的 `trusted-manifest` 分支;市场按信任清单里 `rootCa` 指向的位置取到 `root_ca.crt` 作为锚点,再用它校验本仓库 Pages 上的 `dist/eec.pem`。本仓库只负责把签名数据发布到 Pages,既没有 `certs` 分支,也没有 `trusted-manifest` 分支。
+证书链的信任锚不在本仓库,而在 dsce(DeepSeek-Chat-Enhanced)仓库: 根证书与公钥放在它的 `certs` 分支,信任清单放在它的 `trusted-manifest` 分支;市场按信任清单里 `rootCa` 指向的位置取到 `root_ca.crt` 作为锚点,再用它校验本仓库 Pages 上的 `dist/eec.pem`。本仓库只负责把签名数据发布到 Pages,既没有 `certs` 分支,也没有 `trusted-manifest` 分支。dsce 的 `certs` 分支与本仓库的 `certs/` 目录不是一回事: 前者分发根证书,后者只放本合集自己的公开证书材料。
 
 市场把来源类型、脚本地址、证书与签名一并缓存,本索引的来源类型记为 `inner`;证书与签名在每次预运行插件前重新校验,防止篡改。
 
@@ -191,7 +192,7 @@ dsc 同时是插件作者,用 Ed25519 裸公钥给每个版本的 `plugin.js` �
 
 ## 目录结构
 
-源码仓库只放索引数据与作者材料,不放任何证书。
+源码仓库只放索引数据、作者材料与本合集自己的公开证书材料: 根证书不进本仓库,私钥不进任何仓库,`certs/<来源 id>/` 里只有可公开分发的 EEC 证书与配对公钥。
 
 ```text
 dsc-inner-plugin/
@@ -207,6 +208,10 @@ dsc-inner-plugin/
 ├── meta.json                           索引元数据,含下载计数开关
 ├── plugins.json                        插件目录索引,每个条目的 plugin_name 唯一
 ├── tags.json                           预设标签
+├── certs/                              本合集自己的公开证书材料,构建时整树复制进 dist/
+│   └── <来源 id>/
+│       ├── <来源 id>-eec.crt             网页 EEC 证书(组织根证书签发),市场按此路径取证书
+│       └── <来源 id>-eec-secret.pub      与 EEC 私钥配对的公开公钥(ECDSA P-256)
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
@@ -237,7 +242,7 @@ dsc-inner-plugin/
     └── import-plugins.mjs              按来源清单构建并收录插件
 ```
 
-构建产物 `dist/` 复制根目录的 `meta.json`、`plugins.json`、`tags.json` 与 `plugins/`,并写出 `build-info.json` 作为分发索引;签名阶段再追加 `eec.pem`、每个被签名文件的 `.sig`、`web_files.json` 与 `web_files.json.sig`。
+构建产物 `dist/` 复制根目录的 `favicon.ico`、`meta.json`、`plugins.json`、`tags.json`、`certs/` 与 `plugins/`,并写出 `build-info.json` 作为分发索引;签名阶段再追加 `eec.pem`、每个被签名文件的 `.sig`、`web_files.json` 与 `web_files.json.sig`。
 
 部署出去的 Pages 站点就是 `dist/` 的原样发布,完整站点树与每个节点的来源见 [发布产物说明](docs/design/pages-artifacts.md)的「Pages 环境文件结构」一节,本节不重复。
 
@@ -245,7 +250,7 @@ dsc-inner-plugin/
 
 ## 分支结构
 
-本仓只有 `main` 一条分支。`main` 的顶层布局一句话: 根目录放索引数据(`meta.json`、`plugins.json`、`tags.json`)与收录目标 `plugins/`,`scripts/` 放构建、收录与签名脚本,`.github/` 放收录来源清单与发布流水线,`docs/` 放文档;`dist/`、`temp/` 是构建与收录的产物,只存在于构建环境,不进版本库。
+本仓只有 `main` 一条分支。`main` 的顶层布局一句话: 根目录放索引数据(`meta.json`、`plugins.json`、`tags.json`)、收录目标 `plugins/` 与本合集的公开证书材料 `certs/`,`scripts/` 放构建、收录与签名脚本,`.github/` 放收录来源清单与发布流水线,`docs/` 放文档;`dist/`、`temp/` 是构建与收录的产物,只存在于构建环境,不进版本库。
 
 组织主线仓库 dsce(DeepSeek-Chat-Enhanced)的归档分支机制(`dist-history`、`certs`、`trusted-manifest` 三条分支的 `version/` 释放合并,组织级口径见组织仓库的 `.github/docs/repo-spec/side-branches.md`,各仓落地口径见该仓的 `docs/design/side-branches.md`)不适用于本仓: 本仓没有归档分支,站点上没有 `version/<tag>/` 快照,插件版本历史由 `plugins/<author>/<plugin>/versions.json` 与各版本目录在 `main` 上直接承载。按组织规范检出并行分支工作树的 `single-branch/` 目录在本仓为空,正是没有并行分支的体现。
 
@@ -362,7 +367,7 @@ python -m http.server 61132 --directory dist    # 或任意静态文件服务,�
 - 签名不通过时插件市场会警告用户并建议重新下载,不会静默运行。
 - 收录不等于认证。签名只证明分发内容与签名者一致,不代表插件行为经过审查。
 - 私钥只放 CI secrets 与本地环境变量,不要提交。网页 EEC 私钥放在 `DSC_INNER_PLUGIN_EEC_SECRET`;作者私钥放在插件仓库侧的 `AUTHOR_SIGN_PRIVATE_KEY`,本仓库只透传给插件构建,收录、校验与整站签名都不使用它;根证书私钥永远不进本仓库,也不进 CI。`.gitignore` 已排除 `.env`。
-- 更换网页 EEC 密钥对必须同时更新 `DSC_INNER_PLUGIN_EEC_SECRET` 与 `DSC_INNER_PLUGIN_EEC`,并由组织在 dsce 仓库的 `certs` 分支同步 `eec.pem`(本仓库不存放该证书);旧证书签出的 CMS 签名将无法再验证。
+- 更换网页 EEC 密钥对必须同时更新 `DSC_INNER_PLUGIN_EEC_SECRET` 与 `DSC_INNER_PLUGIN_EEC`,并由组织同步两处公开副本: 本仓库的 `certs/dsc-inner-plugin/dsc-inner-plugin-eec.crt`(随构建进 `dist/certs/`)与 dsce 仓库 `certs` 分支上的 `eec.pem`;旧证书签出的 CMS 签名将无法再验证。
 - 签名覆盖文件字节。换行、缩进或空白的任何改动都会让校验失败,仓库统一使用 LF,作者产物也必须是 LF。
 - 插件产物建议行压缩,既减小体积,也避免无意义的空白差异。
 

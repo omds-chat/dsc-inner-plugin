@@ -23,11 +23,11 @@ This repository is an internal plugin index, not a community collection and not 
 | Trust anchor | the dsc web EEC signs the whole site | a collection EEC signs plugin files |
 | Plugin file signatures | dsc signs `plugin.js.author.sig` as the author | authors sign `*.author.sig`, the collection adds CMS signatures |
 | Version directory | `meta.json`, `plugin.js`, `plugin.js.author.sig` (optional) | `meta.json`, `plugin.js`, `plugin.js.sig`, `plugin.js.author.sig` (optional) |
-| Certificate in the repository root | none, certificates appear only in `dist/` | none, the collection certificate lives in `certs/<source id>/` |
+| Certificates in the repository | the root certificate is not in this repository; this collection's own public certificate material (EEC certificate and its paired public key) lives in `certs/<source id>/` and is copied into `dist/` by the build | no root certificate; the collection certificate lives in `certs/<source id>/` |
 | Market verification order | verify the Pages site signatures first, then author signatures | verify the collection EEC chain first, then plugin signatures |
 | Install channel | ordinary dsc-market channel with a soft security gate | the same |
 
-On the awesome side the version directory now carries a single collection CMS signature, `plugin.js.sig`; the signature over `meta.json` (`meta.json.sig`) has been retired, and `plugin.js.author.sig` is kept but optional. There is no `eec.pem` in the repository root either: the collection certificate lives under `certs/<source id>/`, one folder per source. The difference between the two layouts is who signs the plugin files, not how many signature files exist.
+On the awesome side the version directory now carries a single collection CMS signature, `plugin.js.sig`; the signature over `meta.json` (`meta.json.sig`) has been retired, and `plugin.js.author.sig` is kept but optional. There is no `eec.pem` in the repository root either: the collection certificate lives under `certs/<source id>/`, one folder per source. The difference between the two layouts is who signs the plugin files and the site, not where the certificate files sit: this repository also keeps the collection certificate per source under `certs/<source id>/`, the only addition being the extra `dist/eec.pem` copy.
 
 ## Index files
 
@@ -40,6 +40,7 @@ Index content comes only from the data files and the `plugins/` directory; no pl
 | `plugins/author_manifest.json` | registered authors |
 | `.github/plugins-sources.json` | source manifest, an empty array means no plugin is listed |
 | root `eec.pem` | absent; the web EEC certificate enters `dist/` only at signing time |
+| `certs/<source id>/` | this collection's own public certificate material: the EEC certificate `<source id>-eec.crt` and its paired public key `<source id>-eec-secret.pub`; the build copies the whole tree into `dist/certs/`; it holds no root certificate and no private key |
 
 `plugin_name` is the full plugin name and may be scoped (`@omds-chat/dsc-x`); the collection directory keeps only the part after `@scope/` (`plugins/<author>/dsc-x`), and the directory name is used for locating only. That single conversion lives in `scripts/lib/plugin-name.mjs` (`PLUGIN_NAME_PATTERN` and `pluginDirName`) and is shared by the import script, the index verification and the npm package name check; the npm check queries the registry by full name, so a scoped plugin is never degraded to its bare name and never raises a false mismatch.
 
@@ -146,7 +147,7 @@ The market reads the index, fetches files and verifies signatures in this order.
 | 5 | `<base_url>/plugins/<author>/author_pub.pem`, `author_pub.<n>.pem`, `plugin.js.author.sig` and `.author.sig.<n>` | verify every author signer; failures only warn |
 | 6 | `<base_url>/plugins/<author>/<plugin>/<x.y.z>/plugin.js` | read the runtime script, verified in the previous step |
 
-The trust anchor for the chain is not in this repository but in the dsce (DeepSeek-Chat-Enhanced) repository: the root certificate and public keys sit on its `certs` branch, and the trust manifest on its `trusted-manifest` branch. The market resolves `rootCa` in that manifest to `root_ca.crt` and uses it to verify `dist/eec.pem` on this repository's Pages site. This repository only publishes the signed data to Pages and has neither branch.
+The trust anchor for the chain is not in this repository but in the dsce (DeepSeek-Chat-Enhanced) repository: the root certificate and public keys sit on its `certs` branch, and the trust manifest on its `trusted-manifest` branch. The market resolves `rootCa` in that manifest to `root_ca.crt` and uses it to verify `dist/eec.pem` on this repository's Pages site. This repository only publishes the signed data to Pages and has neither branch. The `certs` branch of dsce and the `certs/` directory of this repository are different things: the branch distributes the root certificate, while the directory holds only this collection's own public certificate material.
 
 The market caches the source type, script URL, certificate and signatures; this index is recorded as source type `inner`; the certificate and signatures are re-verified before every plugin run to catch tampering.
 
@@ -191,7 +192,7 @@ The rule table and the implementation live in [scripts/lib/plugin-network-scan.m
 
 ## Directory layout
 
-The source repository holds index data and author material only; it holds no certificate.
+The source repository holds index data, author material and this collection's own public certificate material: the root certificate never enters this repository, private keys never enter any repository, and `certs/<source id>/` holds only the distributable EEC certificate and its paired public key.
 
 ```text
 dsc-inner-plugin/
@@ -207,6 +208,10 @@ dsc-inner-plugin/
 ├── meta.json                           index metadata, download counting switch
 ├── plugins.json                        plugin directory index, unique plugin_name per entry
 ├── tags.json                           preset tags
+├── certs/                              this collection's public certificate material, copied into dist/ whole
+│   └── <source id>/
+│       ├── <source id>-eec.crt         web EEC certificate issued by the organization root CA
+│       └── <source id>-eec-secret.pub  public key paired with the EEC private key
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
@@ -237,7 +242,7 @@ dsc-inner-plugin/
     └── import-plugins.mjs              build and import plugins from the manifest
 ```
 
-The build output `dist/` copies `meta.json`, `plugins.json`, `tags.json` and `plugins/` from the repository root and writes `build-info.json` as the distribution index; the signing stage then adds `eec.pem`, one `.sig` per signed file, `web_files.json` and `web_files.json.sig`.
+The build output `dist/` copies `favicon.ico`, `meta.json`, `plugins.json`, `tags.json`, `certs/` and `plugins/` from the repository root and writes `build-info.json` as the distribution index; the signing stage then adds `eec.pem`, one `.sig` per signed file, `web_files.json` and `web_files.json.sig`.
 
 Naming rules and required files are in [plugins/README.md](plugins/README.md).
 
@@ -354,7 +359,7 @@ python -m http.server 61132 --directory dist    # or any static file server on a
 - When a signature fails, the market warns the user and suggests downloading again. It does not run the plugin silently.
 - Being listed is not a certification. A signature proves the content matches its signer, not that the plugin behaviour was audited.
 - Keep private keys in CI secrets and local environment variables, never in the repository. The web EEC key lives in `DSC_INNER_PLUGIN_EEC_SECRET`; the author key lives in `AUTHOR_SIGN_PRIVATE_KEY` on the plugin repository side and this repository only forwards it to the plugin build, never using it for import, verification or site-wide signing; the root private key never enters this repository and never enters CI. `.gitignore` already excludes `.env`.
-- Rotating the web EEC key pair means updating both `DSC_INNER_PLUGIN_EEC_SECRET` and `DSC_INNER_PLUGIN_EEC` and having the organization sync `eec.pem` on the `certs` branch of the dsce repository (this repository does not hold that certificate); CMS signatures made with the old certificate can no longer be verified.
+- Rotating the web EEC key pair means updating both `DSC_INNER_PLUGIN_EEC_SECRET` and `DSC_INNER_PLUGIN_EEC` and having the organization sync both public copies: `certs/dsc-inner-plugin/dsc-inner-plugin-eec.crt` in this repository (the build copies it into `dist/certs/`) and `eec.pem` on the `certs` branch of the dsce repository; CMS signatures made with the old certificate can no longer be verified.
 - Signatures cover file bytes. Any change to line endings, indentation or whitespace breaks verification, and the repository uses LF everywhere. Author artifacts must be LF too.
 - Minify plugin artifacts. It reduces size and removes meaningless whitespace differences.
 
