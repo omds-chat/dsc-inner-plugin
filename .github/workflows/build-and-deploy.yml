@@ -83,6 +83,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # 离线夹具自检: 校验作用域名与目录名解耦逻辑;零依赖、只写系统临时目录,失败即阻断后续收录、构建、签名与部署
+      - name: Run fixture self-test
+        run: pnpm test
+
       # 按 .github/plugins-sources.json 收录插件;清单为空时脚本直接返回 0。
       # 收录只复制作者侧分离签名 plugin.js.author.sig(多签 .2/.3)与作者公钥 author_pub.pem(多签 .2.pem/.3.pem),
       # 不生成任何合集签名;产物没带作者签名时只警告,该版本仍有整站签名。
@@ -184,7 +188,11 @@ jobs:
         with:
           node-version: 22
 
-      # 预检只依赖 Node 标准库,不需要 pnpm install;npm 包名检查在 CI 可联网,查不到包按错误拦截
+      # 夹具自检与预检只依赖 Node 标准库,不需要 pnpm install;npm 包名检查在 CI 可联网,查不到包按错误拦截
+      # 本步骤运行与 package.json 的 test 脚本相同的零依赖离线夹具自检,保持预检作业不引入 pnpm
+      - name: Run fixture self-test
+        run: node scripts/dev/npm-check-fixture.mjs
+
       - name: Run preflight
         run: node scripts/preflight.mjs --comment preflight-comment.md
 
