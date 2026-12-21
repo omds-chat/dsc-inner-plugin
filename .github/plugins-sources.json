@@ -1,19 +1,19 @@
 [
   {
     "repo": "https://github.com/omds-chat/dsc-humanize.git",
-    "ref": "686d5c7a7f098a61aaa3c5acae79dd19b209872f",
+    "ref": "710bc96d5e1a34c1f7ccd677d14b8f82c8936f5c",
     "author": "omds-chat",
     "plugin": "@omds-chat/dsc-humanize"
   },
   {
     "repo": "https://github.com/omds-chat/dsc-llm-tune.git",
-    "ref": "0f15efa26fd07701f077689549601e0242f3e128",
+    "ref": "f620195509e26989940041c0dccbfb349d2cb609",
     "author": "omds-chat",
     "plugin": "@omds-chat/dsc-llm-tune"
   },
   {
     "repo": "https://github.com/omds-chat/dsc-provider-switch.git",
-    "ref": "22571351b3ea6d28c0e39c349f13d0dde051ff24",
+    "ref": "bf73a1d3ea0b50de5fbd9f82041056b1deec480d",
     "author": "omds-chat",
     "plugin": "@omds-chat/dsc-provider-switch"
   }
