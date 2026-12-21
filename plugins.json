@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "plugin_name": "@omds-chat/dsc-humanize",
+    "author": "omds-chat",
+    "tag": []
+  },
+  {
+    "plugin_name": "@omds-chat/dsc-llm-tune",
+    "author": "omds-chat",
+    "tag": []
+  },
+  {
+    "plugin_name": "@omds-chat/dsc-provider-switch",
+    "author": "omds-chat",
+    "tag": []
+  }
+]

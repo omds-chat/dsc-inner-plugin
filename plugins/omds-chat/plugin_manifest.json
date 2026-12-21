@@ -1,1 +1,5 @@
-[]
+[
+  "@omds-chat/dsc-humanize",
+  "@omds-chat/dsc-llm-tune",
+  "@omds-chat/dsc-provider-switch"
+]

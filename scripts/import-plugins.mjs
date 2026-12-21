@@ -50,6 +50,8 @@ const AUTHOR_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const URL_PATTERN = /^https?:\/\/\S+$/i
 const GIT_PATTERN = /^(?:https:\/\/|git@|git:\/\/|ssh:\/\/)/i
+/** 40 位十六进制提交 SHA: git clone --branch 只接受分支或标签,提交 SHA 需要克隆后再检出 */
+export const COMMIT_REF_PATTERN = /^[0-9a-f]{40}$/i
 
 /**
  * 作者签名覆盖的文件,与组织约定一致:只认 plugin.js 的作者签名 plugin.js.author.sig。
@@ -206,11 +208,33 @@ async function prepareSource(item, workDir) {
     })
     return '已复制本地目录 ' + source.path
   }
+  return prepareGitSource(source.url, item.ref, workDir, run)
+}
+
+export function isCommitRef(ref) {
+  return typeof ref === 'string' && COMMIT_REF_PATTERN.test(ref)
+}
+
+/**
+ * 把 git 来源检出到 workDir。分支、标签与缺省 ref 沿用浅克隆;40 位提交 SHA
+ * 不能用 --branch,改为不检出克隆后按提交 SHA 分离检出并核对 HEAD。
+ */
+export async function prepareGitSource(url, ref, workDir, runCommand) {
+  const text = ref === undefined || ref === null ? '' : String(ref)
+  if (isCommitRef(text)) {
+    await runCommand('git', ['clone', '--quiet', '--no-checkout', url, workDir], ROOT_DIR)
+    await runCommand('git', ['-C', workDir, 'checkout', '--quiet', '--detach', text], ROOT_DIR)
+    const head = (await runCommand('git', ['-C', workDir, 'rev-parse', 'HEAD'], ROOT_DIR)).trim()
+    if (head.toLowerCase() !== text.toLowerCase()) {
+      throw new Error('检出提交 ' + text + ' 后 HEAD 为 ' + head + ',与 ref 不一致')
+    }
+    return '已克隆 ' + url + ' 并检出提交 ' + text
+  }
   const args = ['clone', '--depth', '1', '--quiet']
-  if (item.ref) args.push('--branch', String(item.ref))
-  args.push(source.url, workDir)
-  await run('git', args, ROOT_DIR)
-  return '已克隆 ' + source.url + (item.ref ? ' 的 ' + item.ref : '')
+  if (text) args.push('--branch', text)
+  args.push(url, workDir)
+  await runCommand('git', args, ROOT_DIR)
+  return '已克隆 ' + url + (text ? ' 的 ' + text : '')
 }
 
 /**
@@ -562,9 +586,16 @@ async function main() {
   return 0
 }
 
-try {
-  process.exitCode = await main()
-} catch (error) {
-  logError('收录失败: ' + (error && error.message ? error.message : String(error)))
-  process.exitCode = 1
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : ''
+const modulePath = fileURLToPath(import.meta.url)
+const isDirectRun = process.platform === 'win32'
+  ? invokedPath.toLowerCase() === modulePath.toLowerCase()
+  : invokedPath === modulePath
+if (isDirectRun) {
+  try {
+    process.exitCode = await main()
+  } catch (error) {
+    logError('收录失败: ' + (error && error.message ? error.message : String(error)))
+    process.exitCode = 1
+  }
 }

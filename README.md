@@ -234,6 +234,7 @@ dsc-inner-plugin/
     ├── lib/npm-package-check.mjs       npm 包名强校验:按完整插件名查 registry
     ├── lib/plugin-name.mjs             插件名规则与「完整名 → 收录目录名」换算
     ├── dev/npm-check-fixture.mjs       作用域名夹具自检,不联网
+    ├── dev/import-ref-fixture.mjs      来源 ref 检出夹具自检,不联网
     ├── dev/gen-manifests.mjs           三层清单生成,仅本地联调,不签名
     ├── build-collection.mjs            校验并生成 dist/
     ├── verify-collection.mjs           只读自洽性校验
@@ -293,7 +294,7 @@ dsc-inner-plugin/
 3. 组织维护者从 `tags.json` 挑标签补进 `plugins.json`;未在 `tags.json` 声明的标签会被校验拒绝,`tags.json` 缺失也会让校验与构建中止。
 4. CI 校验并签名:`pnpm verify` 通过后 `pnpm build` 生成 `dist/`,再用 `scripts/sign-site.mjs` 做整站签名,最后由 `scripts/verify-site.mjs` 自检,全部通过才发布 Pages。
 
-目录与清单不手写。产物就位前把条目写进 `plugins.json` 会让校验失败,因为每个条目都要求完整的版本目录;作者公钥与作者签名也只在产物存在时才有,索引里不生成。当前作者目录 `plugins/omds-chat/` 已建好,`plugin_manifest.json` 与 `plugins.json` 均为空数组,产物与签名都没有进入本仓库。目录规范见 [plugins/README.md](plugins/README.md)。
+目录与清单不手写。产物就位前把条目写进 `plugins.json` 会让校验失败,因为每个条目都要求完整的版本目录;作者公钥与作者签名也只在产物存在时才有,索引里不生成。当前 `plugins/omds-chat/` 已登记 `@omds-chat/dsc-humanize`、`@omds-chat/dsc-llm-tune` 与 `@omds-chat/dsc-provider-switch`,来源清单把三者的 `repo` 固定到对应提交 SHA;入库版本目录只有 `meta.json` 与 `plugin.js`,未带作者签名与作者公钥。整站签名由带 secrets 的 CI 在 `dist/` 上生成,本地不伪造签名。目录规范见 [plugins/README.md](plugins/README.md)。
 
 ## 预设标签
 
@@ -330,7 +331,7 @@ dsc-inner-plugin/
 ```bash
 pnpm install
 pnpm verify                  # 只读自洽性校验,不需要证书
-pnpm test                    # 离线夹具自检:作用域名与目录名解耦,不联网
+pnpm test                    # 离线夹具自检:作用域名解耦与来源 ref 检出,不联网
 pnpm build                   # 校验通过后生成 dist/
 pnpm sign -- --eec web-eec.pem   # 需要 DSC_INNER_PLUGIN_EEC_SECRET,对 dist/ 做整站签名
 pnpm verify:site -- --root-ca root_ca.crt   # 校验 dist/ 的整站签名
@@ -339,7 +340,7 @@ pnpm run import              # 按来源清单收录插件
 
 - `pnpm verify` 与 `pnpm build` 不涉及任何证书,空索引也能直接通过;两者都会静态扫描每个版本的 `plugin.js`,命中 `PLUGIN_NETWORK_SELFTALK` 只记警告、不影响退出码,规则与误伤说明见[产物静态扫描](#产物静态扫描)。
 - 根目录必需文件为 `meta.json`、`plugins.json`、`tags.json`;缺任一项都以错误结束,其中缺 `tags.json` 的错误码是 `TAGS_MISSING`。
-- `pnpm test` 跑离线夹具自检:临时目录里造一份带作用域条目的最小合集,registry 用替身,证明检索名取完整插件名、不误报 `NPM_NAME_MISMATCH`,并覆盖目录名错位、`meta.json` 名称比对与回落路径;不联网、不装依赖、不需要 OpenSSL。
+- `pnpm test` 跑离线夹具自检:临时目录里造一份带作用域条目的最小合集,registry 用替身,证明检索名取完整插件名、不误报 `NPM_NAME_MISMATCH`,并覆盖目录名错位、`meta.json` 名称比对与回落路径;另在临时 git 仓库验证 commit SHA、分支、标签与缺省 ref 的检出;不联网、不装依赖、不需要 OpenSSL。
 - 整站签名需要网页 EEC 私钥。私钥用 `--key` 或环境变量 `DSC_INNER_PLUGIN_EEC_SECRET` 指定,证书用 `--eec` 或 `DSC_INNER_PLUGIN_EEC` 指定,两者都可以是 PEM 文本或文件路径。
 - 缺少私钥或证书时 `sign-site.mjs` 只警告并保留未签名 `dist/`,方便本地调试;CI 传 `--require-key`,把这种缺失当错误。
 - `verify-site.mjs` 给出 `--root-ca` 时做完整证书链校验,不给时只做签名完整性校验。

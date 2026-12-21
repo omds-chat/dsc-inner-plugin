@@ -234,6 +234,7 @@ dsc-inner-plugin/
     ├── lib/npm-package-check.mjs       npm name check: queries the registry by full plugin name
     ├── lib/plugin-name.mjs             plugin name rule and full-name to directory-name mapping
     ├── dev/npm-check-fixture.mjs       offline fixture self-check for scoped names
+    ├── dev/import-ref-fixture.mjs      offline fixture self-check for source ref checkout
     ├── dev/gen-manifests.mjs           three-layer manifest writer, local integration only, unsigned
     ├── build-collection.mjs            verify and produce dist/
     ├── verify-collection.mjs           read-only consistency check
@@ -285,7 +286,7 @@ Step by step, for one pull request:
 3. The maintainer adds tags picked from `tags.json` to `plugins.json`; tags not declared there are rejected by verification, and a missing `tags.json` also stops verification and the build.
 4. CI verifies and signs: `pnpm verify` must pass, `pnpm build` produces `dist/`, `scripts/sign-site.mjs` signs the whole site, and `scripts/verify-site.mjs` checks the result before Pages is published.
 
-Directories and manifests are never written by hand. Adding an entry to `plugins.json` before the artifact exists makes verification fail, because every entry requires a complete version directory; the author public key and author signatures exist only when the artifact provides them, and the index never generates them. The author directory `plugins/omds-chat/` is in place, `plugin_manifest.json` and `plugins.json` are both empty arrays, and neither artifacts nor signatures have entered this repository. The directory conventions are in [plugins/README.md](plugins/README.md).
+Directories and manifests are never written by hand. Adding an entry to `plugins.json` before the artifact exists makes verification fail, because every entry requires a complete version directory; the author public key and author signatures exist only when the artifact provides them, and the index never generates them. `plugins/omds-chat/` now lists `@omds-chat/dsc-humanize`, `@omds-chat/dsc-llm-tune` and `@omds-chat/dsc-provider-switch`, with each `repo` pinned to a commit SHA in the source manifest; the committed version directories contain only `meta.json` and `plugin.js`, without author signatures or author public keys. CI generates the site-wide signature over `dist/` with secrets, and local runs do not fabricate signatures. The directory conventions are in [plugins/README.md](plugins/README.md).
 
 ## Preset tags
 
@@ -322,7 +323,7 @@ The specification requires cross-origin access limited to trusted origins, inclu
 ```bash
 pnpm install
 pnpm verify                  # read-only consistency check, no certificate needed
-pnpm test                    # offline fixture self-check: scoped names vs directory names
+pnpm test                    # offline fixture self-check: scoped names and source ref checkout
 pnpm build                   # writes dist/ once verification passes
 pnpm sign -- --eec web-eec.pem   # needs DSC_INNER_PLUGIN_EEC_SECRET, signs dist/ as a whole site
 pnpm verify:site -- --root-ca root_ca.crt   # verifies the site-wide signatures in dist/
@@ -331,7 +332,7 @@ pnpm run import              # import plugins from the source manifest
 
 - `pnpm verify` and `pnpm build` involve no certificate and pass on an empty index. Both run the static scan of every version's `plugin.js` and only warn on `PLUGIN_NETWORK_SELFTALK`, without changing the exit code; rules and false positives are in [static scan of plugin artifacts](#static-scan-of-plugin-artifacts).
 - The required root files are `meta.json`, `plugins.json` and `tags.json`; a missing one ends with an error, and the code for a missing `tags.json` is `TAGS_MISSING`.
-- `pnpm test` runs an offline fixture: a minimal collection with a scoped entry, a stub registry, and assertions that the search name is the full plugin name with no false `NPM_NAME_MISMATCH`, plus the directory mismatch, `meta.json` name comparison and fallback paths. No network, no dependencies, no OpenSSL.
+- `pnpm test` runs offline fixtures: a minimal collection with a scoped entry, a stub registry, and assertions that the search name is the full plugin name with no false `NPM_NAME_MISMATCH`, plus the directory mismatch, `meta.json` name comparison and fallback paths; a local temporary git repository also checks checkout of a commit SHA, a branch, a tag and the default ref. No network, no dependencies, no OpenSSL.
 - Site-wide signing needs the web EEC private key. The key comes from `--key` or the `DSC_INNER_PLUGIN_EEC_SECRET` environment variable; the certificate comes from `--eec` or `DSC_INNER_PLUGIN_EEC`. Both accept PEM text or a file path.
 - When the key or the certificate is missing, `sign-site.mjs` only warns and keeps an unsigned `dist/`, which suits local debugging. CI passes `--require-key` and treats the same condition as an error.
 - `verify-site.mjs` verifies the full certificate chain when `--root-ca` is given, and only checks signature integrity otherwise.

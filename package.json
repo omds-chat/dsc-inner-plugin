@@ -20,7 +20,7 @@
     "dev:manifests": "node scripts/dev/gen-manifests.mjs",
     "sign": "node scripts/sign-site.mjs --dir dist",
     "verify:site": "node scripts/verify-site.mjs --dir dist",
-    "test": "node scripts/dev/npm-check-fixture.mjs"
+    "test": "node scripts/dev/npm-check-fixture.mjs && node scripts/dev/import-ref-fixture.mjs"
   },
   "keywords": [
     "dsc",

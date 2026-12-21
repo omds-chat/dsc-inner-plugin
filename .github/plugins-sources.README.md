@@ -9,7 +9,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |:---:|:---:|:---:|:---:|
 | `repo` | string | 是 | 插件源码位置。git 地址,或相对本仓库根目录的本地路径 |
-| `ref` | string | 否 | git 分支、标签或提交。缺省时取远端默认分支;本地路径忽略该字段 |
+| `ref` | string | 否 | git 分支、标签或 40 位提交 SHA。缺省时取远端默认分支;提交 SHA 先克隆再分离检出该提交;本地路径忽略该字段 |
 | `author` | string | 是 | 作者英文名称,即 `plugins/` 下的目录名 |
 | `plugin` | string | 是 | 插件名,即 `meta.json` 的 `name` |
 | `profile` | string | 否 | 作者主页链接。给出时会一并登记到 `plugins/author_manifest.json` |

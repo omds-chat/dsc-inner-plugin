@@ -81,4 +81,4 @@
 - 整站签名:由本仓库 CI 的 `scripts/sign-site.mjs` 完成,需要 `secrets.DSC_INNER_PLUGIN_EEC_SECRET` 与 `secrets.DSC_INNER_PLUGIN_EEC`,覆盖 `dist/` 内全部 `.html`、`.js`、`.css`、`.json`。签名只落在 `dist/`,`plugins/` 源码目录不出现整站签名文件。
 - 校验:索引结构与公钥材料的错误在 CI 侧阻断发布,标签不在根目录 `tags.json` 词表内同样阻断;作者签名的校验结果一律只记警告,逐位签名者给出结论,不阻断发布,与插件市场侧口径一致。
 
-当前状态: 作者目录 `plugins/omds-chat/` 与 `plugins/author_manifest.json` 已建好;`plugin_manifest.json` 与 `plugins.json` 均为空数组,首个内部插件的产物与签名尚未进入本仓库。
+当前状态: `plugins/omds-chat/` 已登记 `@omds-chat/dsc-humanize`、`@omds-chat/dsc-llm-tune` 与 `@omds-chat/dsc-provider-switch`,各有 `0.1.0` 版本目录;版本目录只包含 `meta.json` 与 `plugin.js`,入库产物未带作者签名或作者公钥。整站签名在 CI 使用 secrets 对 `dist/` 生成,本地不伪造签名。
