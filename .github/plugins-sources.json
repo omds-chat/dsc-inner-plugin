@@ -7,7 +7,7 @@
   },
   {
     "repo": "https://github.com/omds-chat/dsc-llm-tune.git",
-    "ref": "f620195509e26989940041c0dccbfb349d2cb609",
+    "ref": "89de70764d9eaacf11f0ad56b3667a80cc951797",
     "author": "omds-chat",
     "plugin": "@omds-chat/dsc-llm-tune"
   },
