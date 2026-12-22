@@ -1,0 +1,15 @@
+{
+  "name": "@omds-chat/dsc-provider-switch",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "description": {
+    "zh-CN": "供应端点切换的 dsc 插件:内置 DeepSeek(Anthropic 形态)与 OpenAI、Anthropic 兼容预设端点,激活时注册给宿主,插件侧提供文本生成与模型列表的调用封装;设置表面经 settings:surface 登记,端点启停、密钥填写与自定义 baseUrl 在宿主设置页完成",
+    "en-US": "A dsc plugin for switching provider endpoints: ships built-in DeepSeek (Anthropic-compatible) plus OpenAI- and Anthropic-compatible preset endpoints, registers them with the host on activation, and wraps context.provider.run for text generation and model listing; its settings surface is declared via settings:surface, so endpoint toggles, API keys and custom base URLs are filled in on the host settings page"
+  },
+  "author": "omds-chat",
+  "repo_link": "https://github.com/omds-chat/dsc-provider-switch",
+  "dependencies": {
+    "dsc": "^1.0.0"
+  },
+  "home_page": "https://github.com/omds-chat/dsc-provider-switch"
+}

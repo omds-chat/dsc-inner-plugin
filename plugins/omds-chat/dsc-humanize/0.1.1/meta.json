@@ -1,0 +1,18 @@
+{
+  "name": "@omds-chat/dsc-humanize",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "description": {
+    "zh-CN": "让 ds-chat 里的助手更接近你期望的样子,助手形态由你在插件内编辑;已实现人性化内核、请求接线、资产市场与清单验签、完整资产编辑与本地导入导出、资产来源设置页与人性化开关;资产包格式由 dsc-humanize-asset-template 定义",
+    "en-US": "Aims to bring the assistant in ds-chat closer to what you expect, with the form you edit in the plugin; includes the humanizing kernel, request wiring, asset market with manifest signature verification, complete asset editing with local import and export, asset-source settings page and humanize switch; the asset package format is defined by dsc-humanize-asset-template"
+  },
+  "author": "omds-chat",
+  "repo_link": "https://github.com/omds-chat/dsc-humanize",
+  "dependencies": {
+    "dsc": "^1.0.0"
+  },
+  "home_page": "https://github.com/omds-chat/dsc-humanize",
+  "conflicts": [
+    "dsc-llm-tune"
+  ]
+}
