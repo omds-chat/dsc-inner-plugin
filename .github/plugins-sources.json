@@ -1,7 +1,7 @@
 [
   {
     "repo": "https://github.com/omds-chat/dsc-humanize.git",
-    "ref": "6610969b726c73c08afcceb3f1667739a7759b08",
+    "ref": "eb764664ad62b9aeed9318fcb4cd9101339f3c5f",
     "author": "omds-chat",
     "plugin": "@omds-chat/dsc-humanize"
   },
